@@ -56,6 +56,10 @@ public class FeuilleMatchService {
         return feuilleRepository.findAll().stream().map(this::detail).toList();
     }
 
+    public List<FeuilleDetail> feuillesDeLEquipe(Integer equipeId) {
+        return feuilleRepository.findByEquipe_Id(equipeId).stream().map(this::detail).toList();
+    }
+
     /** Les joueurs actifs de l'equipe qui ne sont pas encore sur la feuille. */
     public List<Joueur> joueursDisponibles(Integer feuilleId) {
         FeuilleMatch feuille = getFeuille(feuilleId);

@@ -1,5 +1,6 @@
 package com.example.demo.Matchs;
 
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -126,6 +127,29 @@ public class MatchService {
         equipe.setNbEgalites(egalites);
         equipe.setNbDefaites(defaites);
         return equipeRepository.save(equipe);
+    }
+
+    /** Matchs de l'equipe, ou tous les matchs si equipeId est null (moderateur). */
+    public List<Match> matchs(Integer equipeId) {
+        return equipeId == null ? matchRepository.findAll() : matchRepository.findParEquipe(equipeId);
+    }
+
+    /** Resultats et matchs a venir de l'equipe, ou de toutes les equipes si equipeId est null. */
+    public Calendrier calendrier(Integer equipeId) {
+        Comparator<Match> parDate = Comparator.comparing(Match::getDatePrevue,
+                Comparator.nullsLast(Comparator.naturalOrder()));
+        List<Match> matchs = matchs(equipeId);
+
+        List<Match> resultats = matchs.stream()
+                .filter(m -> m.getStatut() == StatutMatch.JOUE)
+                .sorted(parDate.reversed())
+                .toList();
+        List<Match> aVenir = matchs.stream()
+                .filter(m -> m.getStatut() == StatutMatch.PROGRAMME)
+                .sorted(parDate)
+                .toList();
+
+        return new Calendrier(resultats, aVenir);
     }
 
     /** Recalcule le bilan de toutes les equipes (utile apres une reprise de donnees). */

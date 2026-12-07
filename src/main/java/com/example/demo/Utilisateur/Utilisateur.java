@@ -1,5 +1,7 @@
 package com.example.demo.Utilisateur;
 
+import com.example.demo.Equipe.Equipe;
+
 import jakarta.persistence.*;
 
 /** Compte permettant de se connecter a l'application. */
@@ -20,12 +22,22 @@ public class Utilisateur {
     @Enumerated(EnumType.STRING)
     private Role role;
 
+    /** Equipe d'un entraineur ou d'un joueur. Toujours null pour un moderateur. */
+    @ManyToOne
+    @JoinColumn(name = "equipe_id")
+    private Equipe equipe;
+
     public Utilisateur() {}
 
     public Utilisateur(String nomUtilisateur, String motDePasse, Role role) {
+        this(nomUtilisateur, motDePasse, role, null);
+    }
+
+    public Utilisateur(String nomUtilisateur, String motDePasse, Role role, Equipe equipe) {
         this.nomUtilisateur = nomUtilisateur;
         this.motDePasse = motDePasse;
         this.role = role;
+        this.equipe = equipe;
     }
 
     public Integer getId() { return id; }
@@ -38,6 +50,9 @@ public class Utilisateur {
 
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
+
+    public Equipe getEquipe() { return equipe; }
+    public void setEquipe(Equipe equipe) { this.equipe = equipe; }
 
     @Override
     public boolean equals(Object o) {
@@ -57,6 +72,7 @@ public class Utilisateur {
         return "Utilisateur{id=" + id
                 + ", nomUtilisateur='" + nomUtilisateur + '\''
                 + ", role=" + role
+                + ", equipeId=" + (equipe != null ? equipe.getId() : null)
                 + '}';
     }
 }

@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.demo.Equipe.Equipe;
+import com.example.demo.Equipe.EquipeRepository;
 import com.example.demo.Utilisateur.Utilisateur;
 import com.example.demo.Utilisateur.UtilisateurRepository;
 
@@ -27,15 +29,18 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final TokenGenerator tokenGenerator;
     private final UtilisateurRepository utilisateurRepository;
+    private final EquipeRepository equipeRepository;
     private final PasswordEncoder passwordEncoder;
 
     public AuthController(AuthenticationManager authenticationManager,
                           TokenGenerator tokenGenerator,
                           UtilisateurRepository utilisateurRepository,
+                          EquipeRepository equipeRepository,
                           PasswordEncoder passwordEncoder) {
         this.authenticationManager = authenticationManager;
         this.tokenGenerator = tokenGenerator;
         this.utilisateurRepository = utilisateurRepository;
+        this.equipeRepository = equipeRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -74,17 +79,33 @@ public class AuthController {
                 || demande.motDePasse() == null || demande.motDePasse().isBlank()
                 || demande.role() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Il faut fournir nomUtilisateur, motDePasse et role (MODERATEUR ou ENTRAINEUR).");
+                    "Il faut fournir nomUtilisateur, motDePasse et role (MODERATEUR, ENTRAINEUR ou JOUEUR).");
         }
         if (utilisateurRepository.existsByNomUtilisateur(demande.nomUtilisateur())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Le nom d'utilisateur " + demande.nomUtilisateur() + " est deja pris.");
         }
 
+        Equipe equipe = null;
+        if (demande.role().exigeUneEquipe()) {
+            if (demande.equipeId() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Un " + demande.role() + " doit etre rattache a une equipe : precise equipeId.");
+            }
+            equipe = equipeRepository.findById(demande.equipeId())
+                    .filter(e -> !e.estSupprime())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Equipe " + demande.equipeId() + " introuvable."));
+        } else if (demande.equipeId() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Un moderateur n'est rattache a aucune equipe : retire equipeId.");
+        }
+
         Utilisateur utilisateur = new Utilisateur(
                 demande.nomUtilisateur(),
                 passwordEncoder.encode(demande.motDePasse()),
-                demande.role());
+                demande.role(),
+                equipe);
         return UtilisateurVue.de(utilisateurRepository.save(utilisateur));
     }
 
